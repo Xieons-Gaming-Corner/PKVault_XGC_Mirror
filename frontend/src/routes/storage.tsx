@@ -1,5 +1,4 @@
 import { createFileRoute, retainSearchParams } from "@tanstack/react-router";
-import { fallback } from '@tanstack/zod-adapter';
 import z from "zod";
 import { StoragePage } from '../pages/storage';
 
@@ -30,7 +29,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/storage")({
   component: StoragePage,
-  validateSearch: fallback(searchSchema, {
+  validateSearch: searchSchema.catch({
     storages: undefined,
     selected: undefined,
   }),
