@@ -5,80 +5,47 @@ on:
     paths:
       - '.github/workflows/zod4-router-compatibility.yml'
       - 'frontend/**'
+      - 'PKVault.Core/swagger.json'
+      - 'docs/functional/**'
 permissions:
   contents: read
 concurrency:
   group: zod4-fix-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
-  migrate-and-check:
+  validate:
     if: github.head_ref == 'fix/zod4-router-compatibility' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions:
-      contents: write
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref }}
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '22'
       - name: Match Docker npm version
         run: npm install --global npm@11.10.0
-      - name: Migrate adapter usage and remove dependency
-        working-directory: frontend
-        run: |
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          import path from 'node:path';
-          const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-          delete p.dependencies['@tanstack/zod-adapter'];
-          if (p.devDependencies) delete p.devDependencies['@tanstack/zod-adapter'];
-          fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
-          for (const name of ['__root.tsx', 'pokedex.tsx', 'storage.tsx', 'settings.tsx']) {
-            const file = path.join('src/routes', name);
-            let text = fs.readFileSync(file, 'utf8');
-            text = text.replace(/^import[^\r\n]*from ['"]@tanstack\/zod-adapter['"];?\r?\n/gm, '');
-            text = text.replace('zodValidator(fallback(searchSchema, {}))', 'searchSchema.catch({})');
-            text = text.replaceAll('fallback(searchSchema, {', 'searchSchema.catch({');
-            fs.writeFileSync(file, text);
-          }
-          function check(dir) {
-            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-              const file = path.join(dir, entry.name);
-              if (entry.isDirectory()) check(file);
-              else if (/\.[cm]?[jt]sx?$/.test(entry.name) && fs.readFileSync(file, 'utf8').includes('@tanstack/zod-adapter')) {
-                throw new Error('Unmigrated adapter reference: ' + file);
-              }
-            }
-          }
-          check('src');
-          NODE
-      - name: Regenerate lockfile without bypassing peer checks
-        working-directory: frontend
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-      - name: Commit generated migration
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add frontend/package.json frontend/package-lock.json frontend/src/routes/__root.tsx frontend/src/routes/pokedex.tsx frontend/src/routes/storage.tsx frontend/src/routes/settings.tsx
-          if ! git diff --cached --quiet; then
-            git commit -m 'fix: remove Zod 3 adapter and use native Zod 4 schemas'
-            git push
-          fi
       - name: Verify clean install
-        working-directory: frontend
         run: npm ci
+      - name: Generate routes
+        run: npm run gen:routes
+      - name: Generate SDK from checked-in OpenAPI schema
+        env:
+          VITE_OPENAPI_PATH: ../PKVault.Core/swagger.json
+        run: npm run gen:sdk:basic
+      - name: Generate CSS module typings
+        run: npm run gen:css:dts
+      - name: Generate documentation assets
+        env:
+          DOCS_PATH: ../docs/functional
+        run: npm run gen:docs
       - name: Build frontend
-        working-directory: frontend
         run: npm run build
       - name: Type check
-        working-directory: frontend
         run: npm run c:type
       - name: Run tests
-        working-directory: frontend
         run: npm test -- --run
       - name: Build Storybook
-        working-directory: frontend
         run: npm run build-storybook
