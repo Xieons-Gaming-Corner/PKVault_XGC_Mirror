@@ -1,5 +1,4 @@
 import { createFileRoute, retainSearchParams } from "@tanstack/react-router";
-import { fallback } from "@tanstack/zod-adapter";
 import z from "zod";
 import { SettingsPage } from '../pages/settings';
 
@@ -13,7 +12,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/settings")({
   component: SettingsPage,
-  validateSearch: fallback(searchSchema, {
+  validateSearch: searchSchema.catch({
     subMenu: undefined,
   }),
   search: {
