@@ -1,5 +1,4 @@
 import { createFileRoute, retainSearchParams } from "@tanstack/react-router";
-import { fallback } from "@tanstack/zod-adapter";
 import z from "zod";
 import { PokedexPage } from '../pages/pokedex';
 import type { DetailsExpandedState } from './storage';
@@ -23,7 +22,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/pokedex")({
   component: PokedexPage,
-  validateSearch: fallback(searchSchema, {
+  validateSearch: searchSchema.catch({
     selected: undefined,
     selectedSaveId: undefined,
     selectExpanded: undefined,

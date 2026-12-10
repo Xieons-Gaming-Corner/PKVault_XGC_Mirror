@@ -4,6 +4,7 @@ import { usePkmLegalityMap } from '../../../data/hooks/use-pkm-legality';
 import { usePkmVariantIndex } from '../../../data/hooks/use-pkm-variant-index';
 import { Gender } from '../../../data/sdk/model';
 import { withErrorCatcher } from '../../../error/with-error-catcher';
+import { useStaticData } from '../../../hooks/use-static-data';
 import { Route } from '../../../routes/storage';
 import { UIStorageItemIcons } from '../../../ui/storage/storage-item/ui-storage-item-icons';
 import { pick } from '../../../util/pick';
@@ -20,6 +21,8 @@ type StorageMainItemProps = Pick<StorageItemProps, 'nodeId' | 'selectFromPreviou
 export const StorageMainItem: React.FC<StorageMainItemProps> = withErrorCatcher(
     'item',
     React.memo(({ pkmId, ...rest }) => {
+        const staticData = useStaticData();
+
         const { storageIndex, getSelected } = useCurrentStorage();
         const navigate = Route.useNavigate();
 
@@ -39,11 +42,11 @@ export const StorageMainItem: React.FC<StorageMainItemProps> = withErrorCatcher(
 
                 return {
                     variants: variants.map(pkm =>
-                        pick(pkm, [ 'id', 'context', 'isMain' ])
+                        pick(pkm, [ 'id', 'contextVersion', 'context', 'isMain' ])
                     ),
                     mainVariant: mainVariant && pick(mainVariant, [
                         'id', 'species', 'nickname', 'level', 'boxId', 'boxSlot', 'contextVersion', 'context',
-                        'form', 'gender', 'isEgg', 'isAlpha', 'isShiny', 'nSparkle', 'isShadow', 'isExternal', 'heldItem',
+                        'form', 'gender', 'isEgg', 'isAlpha', 'canGigantamax', 'isShiny', 'nSparkle', 'isShadow', 'isExternal', 'heldItem',
                     ]),
                     canEvolve,
                     hasDisabledVariant,
@@ -78,7 +81,9 @@ export const StorageMainItem: React.FC<StorageMainItemProps> = withErrorCatcher(
 
         const { mainVariant, variants, hasDisabledVariant, canEvolve } = variantInfos;
 
-        const { id, species, nickname, level, boxSlot, contextVersion, context, form, gender, isEgg, isAlpha, isShiny, nSparkle, isShadow, isExternal, heldItem } = mainVariant;
+        const { id, species, nickname, level, boxSlot, contextVersion, context, form, gender, isEgg, isAlpha, canGigantamax, isShiny, nSparkle, isShadow, isExternal, heldItem } = mainVariant;
+
+        const gameHasAlpha = variants.some(v => staticData.versions[ v.contextVersion ]?.hasAlpha);
 
         const heldItemNode = <StorageItemHeldItem
             heldItem={heldItem} contextVersion={contextVersion}
@@ -102,6 +107,8 @@ export const StorageMainItem: React.FC<StorageMainItemProps> = withErrorCatcher(
             {...rest}
             icons={<UIStorageItemIcons
                 isAlpha={isAlpha}
+                gameHasAlpha={gameHasAlpha}
+                canGigantamax={canGigantamax}
                 isShiny={isShiny}
                 isN={nSparkle}
                 isExternal={isExternal}

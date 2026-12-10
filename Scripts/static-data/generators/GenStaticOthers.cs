@@ -87,7 +87,8 @@ public class GenStaticOthers(
                     Pokedexes: await versionPokedexes,
                     MaxSpeciesId: blankSave?.MaxSpeciesID ?? 0,
                     MaxIV: blankSave?.MaxIV ?? 0,
-                    MaxEV: blankSave?.MaxEV ?? 0
+                    MaxEV: blankSave?.MaxEV ?? 0,
+                    HasAlpha: context == EntityContext.Gen8a || context == EntityContext.Gen9a
                 );
             }));
         }
@@ -477,7 +478,7 @@ public class GenStaticOthers(
         return Enum.GetValues<EntityContext>()
             .Where(e => e.IsValid)
             .Select(e => BlankSaveFile.Get(e).BlankPKM)
-            .SelectMany(RibbonInfo.GetRibbonInfo)
+            .SelectMany(pkm => RibbonInfo.GetRibbonInfo(pkm, canWrite: false))
             .Select(r =>
             {
                 if (r.Type == RibbonValueType.Boolean)

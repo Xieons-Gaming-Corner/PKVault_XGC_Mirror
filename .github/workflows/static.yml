@@ -56,6 +56,21 @@ jobs:
             echo "::error::The Docker build exported no site files."
             exit 1
           fi
+  build-deploy:
+    name: Deploy to Pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # allow deployment to GitHub Pages
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.repository == 'Chnapy/PKVault'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Upload Pages artifact
         if: >-

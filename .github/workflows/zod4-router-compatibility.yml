@@ -1,0 +1,51 @@
+name: Zod 4 router compatibility
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/zod4-router-compatibility.yml'
+      - 'frontend/**'
+      - 'PKVault.Core/swagger.json'
+      - 'docs/functional/**'
+permissions:
+  contents: read
+concurrency:
+  group: zod4-fix-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    if: github.head_ref == 'fix/zod4-router-compatibility' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Match Docker npm version
+        run: npm install --global npm@11.10.0
+      - name: Verify clean install
+        run: npm ci
+      - name: Generate routes
+        run: npm run gen:routes
+      - name: Generate SDK from checked-in OpenAPI schema
+        env:
+          VITE_OPENAPI_PATH: ../PKVault.Core/swagger.json
+        run: npm run gen:sdk:basic
+      - name: Generate CSS module typings
+        run: npm run gen:css:dts
+      - name: Generate documentation assets
+        env:
+          DOCS_PATH: ../docs/functional
+        run: npm run gen:docs
+      - name: Build frontend
+        run: npm run build
+      - name: Type check
+        run: npm run c:type
+      - name: Run tests
+        run: npm test -- --run
+      - name: Build Storybook
+        run: npm run build-storybook

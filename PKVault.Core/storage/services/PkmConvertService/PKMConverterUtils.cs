@@ -38,6 +38,48 @@ public class PKMConverterUtils
         FixRegionLegality(pkm, ctx);
         FixMemories(pkm);
         FixHeldItemLegality(pkm, ctx);
+        FixScale(pkm, ctx);
+    }
+
+    private void FixScale(PKM pkm, ConvertContext ctx)
+    {
+        CheckResult FindInvalidResult(LegalityCheckResultCode code)
+        {
+            var la = LegalityAnalysisService.GetLegalitySafeRaw(new(pkm), ctx.TargetSave);
+            if (la.Valid)
+                return default;
+
+            return la.Results.FirstOrDefault(r => !r.Valid && r.Result == code);
+        }
+
+        if (pkm is IScaledSize3 pkmScale)
+        {
+            var invalidScale = FindInvalidResult(LegalityCheckResultCode.StatIncorrectScaleValue_0);
+
+            if (invalidScale != default)
+            {
+                pkmScale.Scale = (byte)invalidScale.Value;
+            }
+        }
+
+        if (pkm is IScaledSize pkmSize)
+        {
+            // height check can be influenced by scale
+            var invalidHeight = FindInvalidResult(LegalityCheckResultCode.StatIncorrectHeightValue_0);
+
+            if (invalidHeight != default)
+            {
+                pkmSize.HeightScalar = (byte)invalidHeight.Value;
+            }
+
+            // weight check can be influenced by height
+            var invalidWeight = FindInvalidResult(LegalityCheckResultCode.StatIncorrectWeightValue_0);
+
+            if (invalidWeight != default)
+            {
+                pkmSize.WeightScalar = (byte)invalidWeight.Value;
+            }
+        }
     }
 
     private void FixMemories(PKM pkm)
@@ -321,12 +363,18 @@ public class PKMConverterUtils
             && la.Results.Any(r => !r.Valid && r.Identifier == CheckIdentifier.Ribbon)
         )
         {
+            var hasMarkAlpha = pkm is IRibbonSetMark9 pkmMark9_ && pkmMark9_.RibbonMarkAlpha;
+
             var args = new RibbonVerifierArguments(
                 la.Info.Entity,
                 la.EncounterMatch,
                 la.Info.EvoChainsAllGens
             );
             RibbonApplicator.FixInvalidRibbons(args);
+
+            // keep mark alpha even if illegal
+            if (hasMarkAlpha && pkm is IRibbonSetMark9 pkmMark9)
+                pkmMark9.RibbonMarkAlpha = true;
         }
     }
 
@@ -598,8 +646,7 @@ public class PKMConverterUtils
         pkm.Form = pkmSrc.Form;
         pkm.Language = pkmSrc.Language;
 
-        if (pkm is IAlpha pkmAlpha && ctx.SourcePkm is IAlphaReadOnly sourceAlpha)
-            pkmAlpha.IsAlpha = sourceAlpha.IsAlpha;
+        CopyAlphaFrom(pkm, ctx.SourcePkm);
 
         pkm.SetNickname(pkmSrc.IsNicknamed ? pkmSrc.Nickname : "");
 
@@ -627,6 +674,29 @@ public class PKMConverterUtils
         pkm.OriginalTrainerName = pkmSrc.OriginalTrainerName;
         pkm.OriginalTrainerGender = pkmSrc.OriginalTrainerGender;
         pkm.OriginalTrainerFriendship = pkmSrc.OriginalTrainerFriendship;
+    }
+
+    public void CopyAlphaFrom(PKM pkm, PKM pkmSrc)
+    {
+        if (pkm is IAlpha targetAlpha)
+        {
+            if (pkmSrc is IAlphaReadOnly srcAlpha)
+                targetAlpha.IsAlpha = srcAlpha.IsAlpha;
+            else if (pkmSrc is IRibbonSetMark9 srcMark9)
+                targetAlpha.IsAlpha = srcMark9.RibbonMarkAlpha;
+
+            if (targetAlpha.IsAlpha && pkm is IRibbonSetMark9 targetMark9)
+                targetMark9.RibbonMarkAlpha = false;
+        }
+        else if (pkm is IRibbonSetMark9 targetMark9)
+        {
+            if (pkmSrc is IAlphaReadOnly srcAlpha)
+                targetMark9.RibbonMarkAlpha = srcAlpha.IsAlpha;
+            else if (pkmSrc is IRibbonSetMark9 srcMark9)
+                targetMark9.RibbonMarkAlpha = srcMark9.RibbonMarkAlpha;
+            else
+                targetMark9.RibbonMarkAlpha = false;
+        }
     }
 
     public void CopyIVsFrom(PKM pkm, PKM pkmSrc)
@@ -686,6 +756,12 @@ public class PKMConverterUtils
             }
             return;
         }
+
+        // if pkm has alpha flag
+        // location should not change
+        if ((pkm is IAlphaReadOnly pkmAlpha && pkmAlpha.IsAlpha)
+            || (pkm is IRibbonSetMark9 pkmRibbon9 && pkmRibbon9.RibbonMarkAlpha))
+            return;
 
         int countLocationIllegalities()
         {

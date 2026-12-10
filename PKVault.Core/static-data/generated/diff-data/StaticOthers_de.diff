@@ -1,2 +1,81 @@
 --- This file displays changes of StaticOthers_de compressed file from previous changes
 
+--- ..\PKVault.Core\static-data\generated\diff-data\StaticOthers_de.diff
++++ ..\PKVault.Core\static-data\generated\diff-data\StaticOthers_de.diff
+@@ -693,7 +693,8 @@
+       ],
+       "maxSpeciesId": 905,
+       "maxIV": 31,
+-      "maxEV": 252
++      "maxEV": 252,
++      "hasAlpha": true
+     },
+     "48": {
+       "id": 48,
+@@ -788,7 +789,8 @@
+       ],
+       "maxSpeciesId": 1000,
+       "maxIV": 31,
+-      "maxEV": 252
++      "maxEV": 252,
++      "hasAlpha": true
+     },
+     "53": {
+       "id": 53,
+@@ -1599,7 +1601,8 @@
+       ],
+       "maxSpeciesId": 1000,
+       "maxIV": 31,
+-      "maxEV": 252
++      "maxEV": 252,
++      "hasAlpha": true
+     },
+     "92": {
+       "id": 92,
+@@ -15686,6 +15689,46 @@
+     "310": {
+       "id": 310,
+       "name": "Giftpuppenspiel"
++    },
++    "311": {
++      "id": 311,
++      "name": "Stichbohrer"
++    },
++    "312": {
++      "id": 312,
++      "name": "Drachenschicht"
++    },
++    "313": {
++      "id": 313,
++      "name": "Emporwindung"
++    },
++    "314": {
++      "id": 314,
++      "name": ""
++    },
++    "315": {
++      "id": 315,
++      "name": "Mega-Solarladung"
++    },
++    "316": {
++      "id": 316,
++      "name": "Flammenmähne"
++    },
++    "317": {
++      "id": 317,
++      "name": ""
++    },
++    "318": {
++      "id": 318,
++      "name": "Chilispritzer"
++    },
++    "319": {
++      "id": 319,
++      "name": "Aura-Abwehr"
++    },
++    "320": {
++      "id": 320,
++      "name": "Spezialqualität"
+     }
+   },
+   "items": {
