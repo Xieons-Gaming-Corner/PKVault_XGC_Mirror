@@ -161,13 +161,17 @@ class Program
                     var request = context.Request;
                     var response = context.Response;
                     var queryString = request.QueryString.HasValue ? request.QueryString.Value ?? "" : "";
-                    var result = await coreRouter.Dispatch(
-                        scope.ServiceProvider, request.Method, request.Path, queryString, request.Body);
-                    response.StatusCode = result.StatusCode ?? StatusCodes.Status200OK;
-                    if (result.Header is not null)
+                    ICoreResponse result = await coreRouter.Dispatch(
+                        SetupTask,
+                        scope.ServiceProvider,
+                        request.Method,
+                        request.Path.Value ?? "/",
+                        queryString,
+                        request.Body);
+                    response.StatusCode = result.StatusCode;
+                    foreach (KeyValuePair<string, string> header in result.Header)
                     {
-                        foreach (var (key, values) in result.Header)
-                            response.Headers[key] = values;
+                        response.Headers[header.Key] = header.Value;
                     }
                     if (result is CoreFileResponse fileResponse)
                     {
@@ -331,7 +335,7 @@ class Program
                             Log.Warning("Could not deserialize FileExplore request.");
                             return;
                         }
-                        var appBasePath = MatcherUtil.NormalizePath(SettingsService.GetAppDirectory()).Replace('/', '\\');
+                        var appBasePath = MatcherUtil.NormalizePath(SettingsService.AppDirectory).Replace('/', '\\');
                         string? GetDefaultPath()
                         {
                             if (fileExploreRequest.basePath == default)
@@ -367,7 +371,7 @@ class Program
                             Log.Warning("Could not deserialize OpenFolder request.");
                             return;
                         }
-                        var normalizedPath = MatcherUtil.NormalizePath(Path.Combine(SettingsService.GetAppDirectory(), openFolderRequest.path));
+                        var normalizedPath = MatcherUtil.NormalizePath(Path.Combine(SettingsService.AppDirectory, openFolderRequest.path));
                         var path = normalizedPath.Replace('/', '\\');
                         if (WindowsOS)
                         {
